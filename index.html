@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antonella Chambroni | Artista Multimedia </title>
+<link rel="icon" type="image/png" href="images/logo.png">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#000}
+  body{font-family:Montserrat,system-ui,sans-serif;color:#ffffff}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  main{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;text-shadow:0 2px 18px #000,0 0 6px #000}
+  h1{margin:0;font-size:clamp(2.8rem,7vw,5rem);font-weight:800;line-height:1.05}
+  p{margin:8px 0 24px;font-size:clamp(1.1rem,2.6vw,2rem)}
+  a{color:inherit;text-decoration:none}
+  .redes{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;margin-bottom:36px}
+  .redes a{display:inline-flex;padding:1px;font-size:2rem;transition:transform .2s}
+  .redes a:hover{transform:translateY(-3px)}
+  nav{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+  nav a{min-width:230px;padding:15px 24px;border:1.5px solid currentColor;background:rgba(0,0,0,.6);transition:background .2s,color .2s}
+  nav a:hover,nav a:focus-visible{background:#fdfafa;color:#000;text-shadow:none}
+  a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+</style>
+</head>
+<body>
+<canvas id="olas" aria-hidden="true"></canvas>
+
+<main>
+  <!-- CAMBIÁ ACÁ tu nombre, tu descripción y los enlaces -->
+  <h1>Antonella Chambroni</h1>
+  <p>Artista multimedia</p>
+  <!-- Para agregar otra red, copiá un bloque <a> completo dentro de este div -->
+  <div class="redes">
+    <a href="https://www.linkedin.com/in/antonellachambroni/" target="_blank" rel="noopener" aria-label="LinkedIn">
+      <i class="fa-brands fa-linkedin" aria-hidden="true"></i>
+    </a>
+    <a href="https://www.instagram.com/achmbrn" target="_blank" rel="noopener" aria-label="Instagram">
+      <i class="fa-brands fa-instagram" aria-hidden="true"></i>
+    </a>
+    <a href="https://www.behance.net/antonellachambroni" target="_blank" rel="noopener" aria-label="Behance">
+      <i class="fa-brands fa-square-behance" aria-hidden="true"></i>
+    </a>
+    <a href="https://vimeo.com/antonellachambroni" target="_blank" rel="noopener" aria-label="Vimeo">
+      <i class="fa-brands fa-vimeo" aria-hidden="true"></i>
+    </a>
+
+    <a href="mailto:antochambroni@gmail.com"> 
+      <i class="fa-solid fa-envelope"></i>
+    </a>
+    <a href="https://api.whatsapp.com/send/?phone=5491162326333&type=phone_number&app_absent=0" target="_blank"> 
+      <i class="fa-brands fa-whatsapp"></i>
+    </a>
+   
+  </div>
+  
+  <!--<nav aria-label="Portfolios">
+    <a href="artista.html">Portfolio Artistico</a>
+    <a href="comercial.html">Portfolio Comercial</a>
+  </nav> --> 
+</main>
+
+<script src="olas-datos.js"></script>
+<script>
+(async () => {
+  const lienzo = document.getElementById('olas');
+  const ctx = lienzo.getContext('2d');
+  const CUADROS = 150, VW = 720, VH = 954;
+
+  async function abrir(texto) {
+    const bytes = Uint8Array.from(atob(texto), c => c.charCodeAt(0));
+    const flujo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new DataView(await new Response(flujo).arrayBuffer());
+  }
+  const d = await abrir(window.PARTICULAS);
+  const s = await abrir(window.SOMBRA);
+
+  const cuadros = [];
+  for (let c = 0, p = 0; c < CUADROS; c++) {
+    const n = d.getUint32(p); p += 4;
+    cuadros.push({ inicio: p, n });
+    p += n * 5;
+  }
+
+  // una partícula redonda, que se reutiliza para todas
+  const punto = document.createElement('canvas');
+  punto.width = punto.height = 16;
+  const pc = punto.getContext('2d');
+  pc.fillStyle = '#fff';
+  pc.arc(8, 8, 7, 0, 7);
+  pc.fill();
+
+  // sombreado suave de las olas
+  const sombra = document.createElement('canvas');
+  sombra.width = 90; sombra.height = 119;
+  const sc = sombra.getContext('2d');
+  const img = sc.createImageData(90, 119);
+
+  function medir() {
+    const r = Math.min(devicePixelRatio || 1, 1.5);
+    lienzo.width = innerWidth * r;
+    lienzo.height = innerHeight * r;
+  }
+
+  function dibujar(c) {
+    const W = lienzo.width, H = lienzo.height;
+    // cubre toda la pantalla sin deformar las olas
+    const e = Math.max(W / VW, H / VH);
+    const ox = (W - VW * e) / 2;
+    const oy = Math.min(0, Math.max(H - VH * e, H / 2 - 430 * e));
+
+    for (let i = 0; i < 90 * 119; i++) {
+      const v = s.getUint8(c * 90 * 119 + i);
+      img.data.set([v, v, v, 255], i * 4);
+    }
+    sc.putImageData(img, 0, 0);
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(sombra, ox, oy, VW * e, VH * e);
+
+    ctx.globalCompositeOperation = 'lighter';
+    const lado = Math.max(1.8, 2 * e) * 16 / 14;
+    const { inicio, n } = cuadros[c];
+    for (let i = 0, p = inicio; i < n; i++, p += 5) {
+      const x = ox + (d.getUint16(p) / 64 + 0.5) * e;
+      const y = oy + (d.getUint16(p + 2) / 64 + 0.5) * e;
+      if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+      ctx.globalAlpha = d.getUint8(p + 4) * 0.9 / 255;
+      ctx.drawImage(punto, x - lado / 2, y - lado / 2, lado, lado);
+    }
+  }
+
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ultimo = -1;
+  medir();
+  addEventListener('resize', () => { medir(); ultimo = -1; if (quieto) dibujar(0); });
+
+  function animar(t) {
+    const c = Math.floor(t * 0.03) % CUADROS;   // 30 cuadros por segundo, en loop
+    if (c !== ultimo) { dibujar(c); ultimo = c; }
+    requestAnimationFrame(animar);
+  }
+  if (quieto) dibujar(0); else requestAnimationFrame(animar);
+})();
+</script>
+</body>
+</html>
